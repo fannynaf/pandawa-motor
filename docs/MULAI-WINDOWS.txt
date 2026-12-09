@@ -9,6 +9,9 @@ PANDAWA MOTOR — Cara menjalankan di Windows 64-bit
 5. Tambahkan produk, harga, dan stok awal. Buat pengguna kasir dan mekanik dari
    menu Pengguna. Panduan lengkap terdapat di README repositori.
 
+Untuk latihan, buka PANDAWA-MOTOR-DEMO.cmd. Data demo terpisah. Akun
+demo.kasir, demo.mekanik, dan demo.pelanggan memakai kata sandi setup demo.
+
 Java sudah disertakan. Database MySQL tersimpan di %LOCALAPPDATA%\PandawaMotor.
 Menu Cadangkan database tersedia dari akun pengelola. Simpan salinan cadangan
 di lokasi yang hanya dapat diakses oleh pengelola bengkel.

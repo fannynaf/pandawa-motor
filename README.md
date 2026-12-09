@@ -9,6 +9,8 @@ Aplikasi desktop e-commerce sparepart dan operasional bengkel mobil PT. Pandawa 
 3. Tunggu penyiapan MySQL saat pembukaan pertama. Koneksi internet diperlukan untuk mengunduh distribusi resmi MySQL. Runtime Java sudah disertakan.
 4. Buat akun administrator dengan kata sandi minimal 10 karakter. Pada pembukaan berikutnya, masuk menggunakan akun tersebut.
 
+Untuk latihan, buka **PANDAWA-MOTOR-DEMO.cmd** dari folder yang sama. Mode ini memakai database terpisah berisi pelanggan, kendaraan, pemasok, stok dan booking contoh. Setelah membuat akun admin demo, akun `demo.kasir`, `demo.mekanik`, dan `demo.pelanggan` memakai kata sandi yang kamu buat pada setup demo.
+
 Paket membutuhkan Windows 64-bit. Jika Windows menampilkan pesan bahwa `VCRUNTIME140.dll` atau `MSVCP140.dll` tidak ditemukan, pasang [Microsoft Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Catatan startup tersimpan di `%LOCALAPPDATA%\PandawaMotor\logs`.
 
 ## Mulai mengelola bengkel

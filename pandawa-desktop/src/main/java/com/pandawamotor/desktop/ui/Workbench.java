@@ -52,6 +52,7 @@ public final class Workbench {
     private final List<View> views = Views.all();
     private final NumberFormat idr = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"));
     private String role;
+    private boolean demo;
     private String active;
     private int viewGeneration;
 
@@ -96,6 +97,7 @@ public final class Workbench {
                 return;
             }
             if (failure == null) {
+                demo = state.path("demo").asBoolean();
                 renderLogin(formSide, state.path("setupRequired").asBoolean(), state.path("setupEnabled").asBoolean(), "");
             } else {
                 renderLogin(formSide, false, false, "Backend belum dapat dihubungi.");
@@ -136,13 +138,14 @@ public final class Workbench {
                         return;
                     }
                     api.token(session.path("token").asText());
+                    demo = session.path("demo").asBoolean();
                     signedIn(session.path("user"));
                 }));
         });
         var retry = new Button("Periksa koneksi");
         retry.setOnAction(event -> showLogin());
         form.getChildren().setAll(label(setup ? "Siapkan akun pertama" : "Masuk ke sistem", "page-title"),
-            label(setup ? "Akun administrator mengelola akses staf dan pelanggan." : "Masuk dengan akun bengkel.", "muted"),
+            label(demo ? "Mode DEMO · data latihan terpisah" : setup ? "Akun administrator mengelola akses staf dan pelanggan." : "Masuk dengan akun bengkel.", "muted"),
             new Label("Nama pengguna"), username, new Label("Kata sandi"), password);
         if (setup && setupKey.isBlank()) {
             form.getChildren().addAll(new Label("Kunci instalasi awal"), bootstrap);
@@ -189,7 +192,7 @@ public final class Workbench {
             logout.setDisable(true);
             api.post("/api/auth/logout", Map.of()).whenComplete((ignored, error) -> Platform.runLater(this::showLogin));
         });
-        top.getChildren().addAll(label("PANDAWA MOTOR", "brand-dark"), spacer,
+        top.getChildren().addAll(label(demo ? "PANDAWA MOTOR  ·  DEMO" : "PANDAWA MOTOR", "brand-dark"), spacer,
             label(user.path("username").asText() + "  ·  " + human(role), "user-label"), password, logout);
         message.getStyleClass().add("statusbar");
         message.setWrapText(true);

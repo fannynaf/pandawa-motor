@@ -18,17 +18,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class Accounts {
     private final Database db;
     private final String setupKey;
+    private final boolean demo;
     private final SecureRandom random = new SecureRandom();
     private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder(11);
     private final String dummyHash = passwords.encode("Placeholder for uniform password verification");
 
-    Accounts(Database db, @Value("${PANDAWA_BOOTSTRAP_KEY:}") String setupKey) {
+    Accounts(Database db, @Value("${PANDAWA_BOOTSTRAP_KEY:}") String setupKey,
+            @Value("${PANDAWA_DEMO_DATA:false}") boolean demo) {
         this.db = db;
         this.setupKey = setupKey;
+        this.demo = demo;
     }
 
     Map<String, Object> setupState() {
-        return Map.of("setupRequired", !hasAdministrator(), "setupEnabled", !setupKey.isBlank());
+        return Map.of("setupRequired", !hasAdministrator(), "setupEnabled", !setupKey.isBlank(), "demo", demo);
     }
 
     @Transactional
@@ -47,6 +50,9 @@ public class Accounts {
         long id = db.insert("INSERT INTO users(role_id,username,password_hash) VALUES (?,?,?)",
             role, user, hashPassword(fields));
         var actor = new Operator(id, user, "SUPER_ADMIN");
+        if (demo) {
+            new DemoData(db).populate(actor, fields.password("password"), passwords);
+        }
         db.audit(actor, "SETUP", "USER", id);
         return newSession(actor);
     }
@@ -166,7 +172,7 @@ public class Accounts {
             VALUES (?,?,DATE_ADD(UTC_TIMESTAMP(6), INTERVAL 12 HOUR))
             """, digest(token), actor.id());
         db.audit(actor, "LOGIN", "USER", actor.id());
-        return Map.of("token", token, "user", actor);
+        return Map.of("token", token, "user", actor, "demo", demo);
     }
 
     private boolean hasAdministrator() {

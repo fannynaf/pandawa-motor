@@ -36,7 +36,7 @@
                 <version>3.6.0</version>
                 <executions>
                     <execution>
-                        <id>shade</id>
+                        <id>default</id>
                         <phase>package</phase>
                         <goals><goal>shade</goal></goals>
                         <configuration>

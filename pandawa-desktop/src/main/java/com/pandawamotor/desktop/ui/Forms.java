@@ -26,7 +26,7 @@ import javafx.stage.Window;
 
 final class Forms {
     record Field(String key, String label, String kind, String source) {}
-    record Choice(String value, String display, String lookup) {
+    record Choice(String value, String display, String lookup, String barcode) {
         @Override public String toString() { return display; }
     }
     record LineInput(String label, List<Field> fields, List<Map<String, Object>> initial) {}
@@ -220,7 +220,7 @@ final class Forms {
         } else {
             for (String option : field.source().split("\\|")) {
                 String[] pair = option.split("=", 2);
-                entries.add(new Choice(pair[0], pair.length > 1 ? pair[1] : pair[0], pair[0]));
+                entries.add(new Choice(pair[0], pair.length > 1 ? pair[1] : pair[0], pair[0], ""));
             }
         }
         dropdown.setMaxWidth(Double.MAX_VALUE);
@@ -236,7 +236,7 @@ final class Forms {
                         return null;
                     }
                     return entries.stream().filter(item -> item.display().equalsIgnoreCase(value.strip())
-                        || item.lookup().equalsIgnoreCase(value.strip()) || item.value().equals(value.strip()))
+                        || item.lookup().equalsIgnoreCase(value.strip()) || item.barcode().equalsIgnoreCase(value.strip()) || item.value().equals(value.strip()))
                         .findFirst().orElse(null);
                 }
             });
@@ -265,7 +265,7 @@ final class Forms {
         if (!code.isBlank() && !code.equals(label)) {
             display += " · " + code;
         }
-        return new Choice(id, display, code.isBlank() ? label : code);
+        return new Choice(id, display, code.isBlank() ? label : code, row.path("barcode").asText(""));
     }
 
     private String first(JsonNode row, String... keys) {

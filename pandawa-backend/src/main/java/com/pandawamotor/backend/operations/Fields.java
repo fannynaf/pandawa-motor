@@ -116,7 +116,8 @@ record Fields(Map<String, Object> values) {
     }
 
     boolean flag(String key) {
-        return Boolean.TRUE.equals(values.get(key)) || "true".equalsIgnoreCase(optional(key, 5));
+        Object value = values.get(key);
+        return value instanceof Boolean flag ? flag : "true".equalsIgnoreCase(optional(key, 5));
     }
 
     LocalDate date(String key) {

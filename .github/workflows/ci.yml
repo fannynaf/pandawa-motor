@@ -63,10 +63,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path 'dist/windows/PANDAWA-MOTOR/PANDAWA-MOTOR.exe')) { throw 'Executable Windows tidak ditemukan.' }
           Copy-Item docs/MULAI-WINDOWS.txt dist/windows/PANDAWA-MOTOR/MULAI-WINDOWS.txt
+          Copy-Item scripts/PANDAWA-MOTOR-DEMO.cmd dist/windows/PANDAWA-MOTOR/PANDAWA-MOTOR-DEMO.cmd
       - name: Uji pembukaan pertama dan restart database Windows
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $env:PANDAWA_MYSQL_CACHE = Join-Path $env:RUNNER_TEMP 'pandawa-mysql-binaries'
           $env:PANDAWA_DATA = Join-Path $env:RUNNER_TEMP 'pandawa-install-check'
           $app = 'dist/windows/PANDAWA-MOTOR'
           for ($try = 1; $try -le 2; $try++) {
@@ -76,6 +78,14 @@ jobs:
                 ForEach-Object { Write-Host $_.Name; Get-Content $_.FullName -Tail 30 }
               exit 1
             }
+          }
+          $env:PANDAWA_DATA = Join-Path $env:RUNNER_TEMP 'pandawa-demo-check'
+          $env:PANDAWA_DEMO_DATA = 'true'
+          & "$app/runtime/bin/java.exe" -jar "$app/app/pandawa-desktop.jar" --check-portable
+          if ($LASTEXITCODE -ne 0) {
+            Get-ChildItem (Join-Path $env:PANDAWA_DATA 'logs') -ErrorAction SilentlyContinue |
+              ForEach-Object { Write-Host $_.Name; Get-Content $_.FullName -Tail 30 }
+            exit 1
           }
       - name: Simpan paket Windows
         shell: pwsh

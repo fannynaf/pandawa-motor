@@ -37,6 +37,7 @@ public final class PortableServer implements AutoCloseable {
     private final SecureRandom random = new SecureRandom();
     private final Path home;
     private final Path app;
+    private final Path binaries;
     private FileChannel lockChannel;
     private FileLock lock;
     private Process mysql;
@@ -58,6 +59,8 @@ public final class PortableServer implements AutoCloseable {
             throw new IllegalStateException("Paket portabel ini memerlukan Windows.");
         }
         home = override == null ? Path.of(local,"PandawaMotor") : Path.of(override);
+        String cache = System.getenv("PANDAWA_MYSQL_CACHE");
+        binaries = cache != null ? Path.of(cache) : local == null ? home : Path.of(local,"PandawaMotorRuntime");
     }
 
     public Path logs() { return home.resolve("logs"); }
@@ -142,28 +145,48 @@ public final class PortableServer implements AutoCloseable {
     }
 
     private Path installMySql(Consumer<String> status) throws Exception {
-        Path destination = home.resolve("mysql-" + MYSQL_VERSION);
+        Files.createDirectories(binaries);
+        Path destination = binaries.resolve("mysql-" + MYSQL_VERSION);
         if (Files.isRegularFile(destination.resolve("bin/mysqld.exe"))
                 && Files.isRegularFile(destination.resolve(".verified"))) {
             return destination;
         }
         status.accept("Mengunduh MySQL resmi. Setup pertama memerlukan internet…");
-        Path zip = home.resolve("mysql-" + MYSQL_VERSION + ".zip");
-        if (!Files.isRegularFile(zip) || !digest(zip).equals(MYSQL_SHA256)) {
-            Path partial = Files.createTempFile(home,"mysql-download-",".zip");
+        Path zip = Files.createTempFile(binaries,"mysql-download-",".zip");
+        Path extracted = Files.createTempDirectory(binaries,"mysql-unpacked-");
+        try {
+            var request = HttpRequest.newBuilder(MYSQL_DOWNLOAD).timeout(Duration.ofMinutes(8)).GET().build();
+            var response = http.send(request,HttpResponse.BodyHandlers.ofFile(zip));
+            if (response.statusCode() != 200 || !digest(zip).equals(MYSQL_SHA256)) {
+                throw new IOException("Unduhan MySQL tidak lengkap atau checksum berbeda. Coba kembali.");
+            }
+            status.accept("Mengekstrak MySQL…");
+            extract(zip, extracted);
+            if (!Files.isRegularFile(extracted.resolve("bin/mysqld.exe"))) {
+                throw new IOException("Executable MySQL tidak ditemukan dalam paket resmi.");
+            }
+            Files.createFile(extracted.resolve(".verified"));
             try {
-                var request = HttpRequest.newBuilder(MYSQL_DOWNLOAD).timeout(Duration.ofMinutes(8)).GET().build();
-                var response = http.send(request,HttpResponse.BodyHandlers.ofFile(partial));
-                if (response.statusCode() != 200 || !digest(partial).equals(MYSQL_SHA256)) {
-                    throw new IOException("Unduhan MySQL tidak lengkap atau checksum berbeda. Coba kembali.");
+                Files.move(extracted,destination);
+            } catch (java.nio.file.FileAlreadyExistsException alreadyAvailable) {
+                if (!Files.exists(destination.resolve(".verified"))) {
+                    throw alreadyAvailable;
                 }
-                Files.move(partial,zip,StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(partial);
+            }
+            return destination;
+        } finally {
+            Files.deleteIfExists(zip);
+            if (Files.isDirectory(extracted)) {
+                try (var paths = Files.walk(extracted)) {
+                    for (Path path : paths.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                        Files.deleteIfExists(path);
+                    }
+                }
             }
         }
-        status.accept("Mengekstrak MySQL…");
-        Path extracted = Files.createTempDirectory(home,"mysql-unpacked-");
+    }
+
+    private static void extract(Path zip, Path extracted) throws IOException {
         try (var archive = new ZipInputStream(Files.newInputStream(zip))) {
             for (var entry = archive.getNextEntry(); entry != null; entry = archive.getNextEntry()) {
                 String name = entry.getName();
@@ -188,13 +211,7 @@ public final class PortableServer implements AutoCloseable {
                 }
             }
         }
-        if (!Files.isRegularFile(extracted.resolve("bin/mysqld.exe"))) {
-            throw new IOException("Executable MySQL tidak ditemukan dalam paket resmi.");
-        }
-        Files.createFile(extracted.resolve(".verified"));
-        Files.move(extracted,destination);
-        Files.deleteIfExists(zip);
-        return destination;
+
     }
 
     private void readDatabasePasswords() throws IOException {
