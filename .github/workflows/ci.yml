@@ -95,3 +95,48 @@ jobs:
           name: PANDAWA-MOTOR-Windows-x64
           path: dist/PANDAWA-MOTOR-Windows-x64.zip
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [verify, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: PANDAWA-MOTOR-Windows-x64
+          path: dist
+      - name: Verifikasi dan terbitkan paket Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+          from xml.etree import ElementTree as ET
+
+          pom = ET.parse('pom.xml')
+          version = pom.getroot().findtext('{http://maven.apache.org/POM/4.0.0}version')
+          assert os.environ['GITHUB_REF_NAME'] == f'v{version}', 'Tag harus sama dengan versi aplikasi'
+          package = Path('dist/PANDAWA-MOTOR-Windows-x64.zip')
+          with ZipFile(package) as archive:
+              paths = {name.replace(chr(92), '/') for name in archive.namelist()}
+              expected = {'PANDAWA-MOTOR/' + name for name in (
+                  'PANDAWA-MOTOR.exe', 'PANDAWA-MOTOR-DEMO.cmd', 'MULAI-WINDOWS.txt',
+                  'runtime/bin/java.exe', 'app/pandawa-desktop.jar', 'app/pandawa-backend.jar',
+              )}
+              assert expected <= paths, expected - paths
+              assert not any(name.endswith(('.env', 'mysql-local.properties', 'mysql-bootstrap.sql'))
+                             for name in paths)
+              assert archive.testzip() is None
+              print(f'Paket Windows terverifikasi dengan {len(paths)} entri.')
+          PY
+          sha256sum dist/PANDAWA-MOTOR-Windows-x64.zip
+          gh release create "$GITHUB_REF_NAME" dist/PANDAWA-MOTOR-Windows-x64.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "PANDAWA MOTOR ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
