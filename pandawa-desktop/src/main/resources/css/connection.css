@@ -1,0 +1,28 @@
+.connection {
+    -fx-padding: 36;
+    -fx-background-color: #0d1e36;
+    -fx-font-size: 15px;
+}
+.brand {
+    -fx-text-fill: #5edcfa;
+    -fx-font-weight: bold;
+}
+.heading {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+}
+.status {
+    -fx-text-fill: #e3ebf6;
+}
+.button {
+    -fx-background-color: #5edcfa;
+    -fx-text-fill: #0d1e36;
+    -fx-background-radius: 5;
+    -fx-padding: 8 16;
+    -fx-font-weight: bold;
+}
+.button:focused {
+    -fx-border-color: white;
+    -fx-border-radius: 5;
+}
