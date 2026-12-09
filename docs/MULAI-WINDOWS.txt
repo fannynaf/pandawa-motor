@@ -1,0 +1,14 @@
+PANDAWA MOTOR — Cara menjalankan di Windows 64-bit
+
+1. Ekstrak seluruh isi ZIP. Jangan menjalankan EXE langsung dari tampilan ZIP.
+2. Buka folder PANDAWA-MOTOR, lalu klik dua kali PANDAWA-MOTOR.exe.
+3. Saat pertama dibuka, tunggu unduhan dan penyiapan MySQL. Sambungkan internet
+   untuk pembukaan pertama.
+4. Buat akun administrator dengan nama admin atau nama pilihanmu dan kata sandi
+   minimal 10 karakter. Masuk memakai akun tersebut pada pembukaan berikutnya.
+5. Tambahkan produk, harga, dan stok awal. Buat pengguna kasir dan mekanik dari
+   menu Pengguna. Panduan lengkap terdapat di README repositori.
+
+Java sudah disertakan. Database MySQL tersimpan di %LOCALAPPDATA%\PandawaMotor.
+Menu Cadangkan database tersedia dari akun pengelola. Simpan salinan cadangan
+di lokasi yang hanya dapat diakses oleh pengelola bengkel.

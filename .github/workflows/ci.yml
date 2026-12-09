@@ -32,8 +32,56 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -B -ntp clean verify
-      - name: Jalankan backend dan verifikasi migrasi MySQL
+      - name: Verifikasi transaksi dan alur bengkel pada MySQL
         env:
           DB_URL: jdbc:mysql://127.0.0.1:${{ job.services.mysql.ports[3306] }}/pandawa_motor_db?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
           DB_PASSWORD: disposable-ci-db
+          PANDAWA_SMOKE_FLOWS: '1'
         run: bash scripts/smoke-backend.sh
+
+  windows:
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build paket JavaFX dan backend
+        run: mvn -B -ntp clean verify
+      - name: Buat paket Windows dengan runtime Java
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path dist/input -Force | Out-Null
+          Copy-Item (Get-Item 'pandawa-desktop/target/pandawa-desktop-*-portable.jar').FullName dist/input/pandawa-desktop.jar
+          Copy-Item (Get-Item 'pandawa-backend/target/pandawa-backend-*.jar').FullName dist/input/pandawa-backend.jar
+          jpackage --type app-image --name PANDAWA-MOTOR --app-version 0.2.0 --input dist/input --dest dist/windows --main-jar pandawa-desktop.jar --main-class com.pandawamotor.desktop.PandawaLauncher --add-modules ALL-MODULE-PATH --jlink-options '--strip-debug --no-header-files --no-man-pages' --java-options '-Dpandawa.portable=true'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'dist/windows/PANDAWA-MOTOR/PANDAWA-MOTOR.exe')) { throw 'Executable Windows tidak ditemukan.' }
+          Copy-Item docs/MULAI-WINDOWS.txt dist/windows/PANDAWA-MOTOR/MULAI-WINDOWS.txt
+      - name: Uji pembukaan pertama dan restart database Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:PANDAWA_DATA = Join-Path $env:RUNNER_TEMP 'pandawa-install-check'
+          $app = 'dist/windows/PANDAWA-MOTOR'
+          for ($try = 1; $try -le 2; $try++) {
+            & "$app/runtime/bin/java.exe" -jar "$app/app/pandawa-desktop.jar" --check-portable
+            if ($LASTEXITCODE -ne 0) {
+              Get-ChildItem (Join-Path $env:PANDAWA_DATA 'logs') -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host $_.Name; Get-Content $_.FullName -Tail 30 }
+              exit 1
+            }
+          }
+      - name: Simpan paket Windows
+        shell: pwsh
+        run: Compress-Archive -Path dist/windows/PANDAWA-MOTOR -DestinationPath dist/PANDAWA-MOTOR-Windows-x64.zip
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PANDAWA-MOTOR-Windows-x64
+          path: dist/PANDAWA-MOTOR-Windows-x64.zip
+          if-no-files-found: error

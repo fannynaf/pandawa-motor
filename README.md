@@ -1,43 +1,61 @@
 # PANDAWA MOTOR
 
-Proyek Java desktop untuk e-commerce sparepart mobil dan operasional bengkel PT. Pandawa Motor Kemakmuran. Paket awal berisi backend Spring Boot, klien JavaFX, migrasi MySQL, dan rancangan Fase 1. Klien awal memeriksa status backend dan database.
+Aplikasi desktop e-commerce sparepart dan operasional bengkel mobil PT. Pandawa Motor Kemakmuran. JavaFX untuk aplikasi, Spring Boot untuk API, MySQL 8.4 untuk transaksi, dan GitHub Actions untuk build dan pengujian.
 
-## Struktur proyek
+## Buka aplikasinya di Windows
 
-| Direktori | Isi |
+1. Unduh **PANDAWA-MOTOR-Windows-x64.zip** dari [GitHub Releases](https://github.com/fannynaf/pandawa-motor/releases/latest).
+2. Ekstrak seluruh isi ZIP. Buka folder **PANDAWA-MOTOR**, lalu klik dua kali **PANDAWA-MOTOR.exe**.
+3. Tunggu penyiapan MySQL saat pembukaan pertama. Koneksi internet diperlukan untuk mengunduh distribusi resmi MySQL. Runtime Java sudah disertakan.
+4. Buat akun administrator dengan kata sandi minimal 10 karakter. Pada pembukaan berikutnya, masuk menggunakan akun tersebut.
+
+Paket membutuhkan Windows 64-bit. Jika Windows menampilkan pesan bahwa `VCRUNTIME140.dll` atau `MSVCP140.dll` tidak ditemukan, pasang [Microsoft Visual C++ Redistributable x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). Catatan startup tersimpan di `%LOCALAPPDATA%\PandawaMotor\logs`.
+
+## Mulai mengelola bengkel
+
+| Pekerjaan | Alur di aplikasi |
 |---|---|
-| `pandawa-backend/` | Spring Boot, endpoint status dan migrasi Flyway |
-| `pandawa-desktop/` | JavaFX, FXML, CSS dan klien HTTP |
-| `database/` | Skrip SQL untuk salinan desain |
-| `docs/` | Analisis, profil, use case, ERD dan aturan database |
-| `.github/workflows/` | Build Maven dan pemeriksaan backend dengan MySQL |
+| Pengaturan awal | Buat akun di **Pengguna**, tinjau profil perusahaan, isi harga layanan, dan buat data produk. |
+| Pengadaan dan stok | **Pemasok → Pembelian → Buat PO → Pesan → Terima barang**. Untuk saldo pembukaan, gunakan **Persediaan → Penyesuaian stok**. |
+| Penjualan kasir | **Sesi kas → Buka sesi**, lalu **Katalog → Transaksi POS**. Masukkan barang, jumlah, dan pembayaran. Buka **Invoice** untuk pembayaran lanjutan atau cetak. |
+| Self-service | Pelanggan masuk dengan akun pelanggan, memilih sparepart, lalu membuka **Keranjang → Checkout**. Kasir mengonfirmasi pesanan, mencatat pembayaran dan menyerahkan barang. |
+| Booking servis | Masukkan data pelanggan dan kendaraan. Tambahkan shift mekanik, ajukan booking, konfirmasi area dan mekanik, lalu **Check-in**. |
+| Servis langsung | Buka **Work order → Servis datang langsung**, tugaskan mekanik, catat inspeksi dan buat estimasi. Catat persetujuan pelanggan, lanjutkan pengerjaan sampai lulus QC, kemudian tagih lewat invoice. |
+| Keuangan | Buka **Ringkasan** untuk pendapatan, biaya, piutang, dan stok minimum. Gunakan **Pengeluaran**, **Sesi kas**, dan ekspor CSV untuk rekap. |
+| Cadangan | Owner atau Super Admin memilih **Cadangkan database** pada paket Windows. Simpan SQL hasil cadangan di penyimpanan pengelola. |
 
-## Menjalankan starter
+QRIS tersedia sebagai simulasi terlabel. Pembayaran transfer dicatat oleh petugas setelah memeriksa bukti transfer. Laporan kas mengecualikan pembayaran QRIS simulasi. Harga dan durasi resmi diinput oleh bengkel. Logo, galeri, dan legalitas diisi lewat pengaturan setelah aset disetujui.
 
-Siapkan JDK 21, Maven 3.9+, dan Docker dengan Compose. Salin `.env.example` ke `.env`, lalu isi `DB_PASSWORD` dan `MYSQL_ROOT_PASSWORD` dengan nilai berbeda. Docker membaca `.env` untuk MySQL. Set `DB_PASSWORD` yang sama di lingkungan proses Java, atau masukkan melalui konfigurasi Run IntelliJ IDEA. Nilai dari `.env` tidak otomatis diteruskan ke proses Java.
+## Jalankan dari source code
+
+Butuh JDK 21, Maven 3.9+, dan MySQL 8.4. Docker Compose menyediakan konfigurasi database lokal untuk pengembangan.
 
 ```bash
+cp .env.example .env
+# Isi DB_PASSWORD dan MYSQL_ROOT_PASSWORD dengan nilai berbeda di .env.
 docker compose up -d --wait
 mvn -B -ntp clean verify
-java -jar pandawa-backend/target/pandawa-backend-0.1.0-SNAPSHOT.jar
 ```
 
-Konfigurasi lokal memakai MySQL di `127.0.0.1:3307` dan API di `127.0.0.1:8080`. Sesuaikan `DB_URL`, `DB_USER`, atau `SERVER_PORT` di lingkungan Java jika nilainya diubah. Buat database kosong `pandawa_motor_db` jika memakai MySQL sendiri.
-
-Verifikasi `curl http://127.0.0.1:8080/actuator/health` menghasilkan `{"status":"UP"}`. Buka terminal kedua dengan Java 21 dan jalankan aplikasi pada desktop grafis.
+Atur `DB_PASSWORD` di lingkungan proses Java dengan nilai yang sama dari `.env`. Untuk instalasi kosong, buat kunci rahasia `PANDAWA_BOOTSTRAP_KEY` dan set dengan nilai sama pada proses backend dan desktop. Flyway membuat skema saat backend dimulai.
 
 ```bash
+java -jar pandawa-backend/target/pandawa-backend-0.2.0.jar
+# Buka terminal kedua dengan PANDAWA_BOOTSTRAP_KEY yang sama pada setup pertama.
 mvn -pl pandawa-desktop javafx:run
 ```
 
-Untuk port API lain, atur `PANDAWA_API_URL`, misalnya `http://127.0.0.1:18080`. Layar **Status koneksi** memeriksa ulang koneksi lewat tombol **Periksa lagi**. Perintah `bash scripts/smoke-backend.sh` dapat dipakai setelah build dengan MySQL hidup dan port backend kosong.
+MySQL pengembangan memakai port 3307, dan API memakai port 8080. Sesuaikan `DB_URL`, `DB_USER`, `SERVER_PORT`, dan `PANDAWA_API_URL` bila berbeda. Setelah akun admin dibuat, endpoint setup terkunci. Hapus kunci bootstrap dari konfigurasi server pengembangan setelah setup.
 
-## Dokumen Fase 1
+Untuk beberapa komputer, siapkan MySQL dan backend bersama dengan transport HTTPS yang tepercaya, lalu arahkan klien JavaFX ke alamat API yang sama. Paket Windows bawaan untuk satu komputer dan menyimpan database secara lokal.
 
-- [Analisis sistem dan arsitektur](docs/SYSTEM_ANALYSIS.md)
+## Dokumentasi
+
+- [Analisis sistem](docs/SYSTEM_ANALYSIS.md)
 - [Profil perusahaan](docs/COMPANY_PROFILE.md)
-- [Use case dan diagram aktivitas](docs/USE_CASE.md)
-- [ERD konseptual, logis, dan fisik](docs/ERD.md)
-- [Rancangan MySQL dan batas transaksi](docs/DATABASE_DESIGN.md)
+- [Alur dan use case](docs/USE_CASE.md)
+- [ERD awal](docs/ERD.md) dan [aturan database](docs/DATABASE_DESIGN.md)
+- [API dan pengujian](docs/API_DOCUMENTATION.md)
+- [Backup dan pemulihan](docs/BACKUP.md)
 
-Status proyek adalah **starter dan Fase 1**. Implementasi login, POS, persediaan, booking, work order, laporan, dan installer mengikuti fase pengembangan berikutnya.
+Tes GitHub Actions menjalankan transaksi penjualan dan servis di MySQL, memeriksa hak akses, saldo stok, pembayaran parsial dan konflik jadwal. Job Windows membuat aplikasi portabel dan menguji startup MySQL dan backend dua kali dalam direktori data yang sama.

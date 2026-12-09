@@ -13,3 +13,6 @@ target/
 *.pdf
 backups/
 uploads/
+
+dependency-reduced-pom.xml
+dist/
